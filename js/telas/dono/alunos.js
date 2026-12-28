@@ -1,12 +1,13 @@
 (function (A) {
   const U = A.telas.ui, S = A.dados.servicos, D = A.dados, { formatos: F, mensalidades: M, treinos: T, frequencia: Q, mensagens: W } = A.regras;
   const est = () => D.repositorio.estado();
-  const FILTROS = [['', 'Ativos'], ['atraso', 'Em atraso'], ['sumidos', `Sem vir há ${Q.LIMITE_SUMIDO}+ dias`], ['sem-treino', 'Sem treino'], ['inativos', 'Inativos']];
+  const FILTROS = [['', 'Ativos'], ['hoje', 'Vieram hoje'], ['atraso', 'Em atraso'], ['sumidos', `Sem vir há ${Q.LIMITE_SUMIDO}+ dias`], ['sem-treino', 'Sem treino'], ['inativos', 'Inativos']];
   A.ui.busca = ''; A.ui.limite = 20;
 
   const filtrar = (e, f) => {
     const dev = M.idsDevendo(e), tem = new Set(e.treinos.map((t) => t.alunoId)), b = F.normalizar(A.ui.busca), dig = b.replace(/\D/g, '');
-    return e.alunos.filter((a) => (f === 'inativos' ? !a.ativo : a.ativo)
+    return e.alunos.filter((a) => (f === 'inativos' ? !a.ativo : f === 'hoje' || a.ativo)
+      && (f !== 'hoje' || a.presencas.includes(F.hoje()))
       && (f !== 'atraso' || dev.has(a.id)) && (f !== 'sumidos' || Q.sumido(a)) && (f !== 'sem-treino' || !tem.has(a.id))
       && (!b || F.normalizar(a.nome).includes(b) || (dig.length > 2 && a.telefone.replace(/\D/g, '').includes(dig))));
   };
@@ -15,7 +16,7 @@
     if (!l.length) return U.vazio('Ninguém por aqui', A.ui.busca ? 'Confira o nome digitado ou limpe a busca.' : 'Nenhum aluno neste filtro.');
     return `<p class="contagem">${F.plural(l.length, 'aluno', 'alunos')}</p><ul class="lista lista-links">${l.slice(0, A.ui.limite).map((a) => {
       const c = M.atual(e, a.id), s = c && M.situacao(c), u = Q.ultima(a);
-      return `<li><a href="#/dono/aluno/${a.id}">${U.avatar(a.nome)}<span class="li-txt"><b>${U.esc(a.nome)}</b><small>${U.esc(S.plano(a.planoId).nome)}, ${u ? `veio ${F.relativa(u)}` : 'ainda não treinou'}</small>${s && s.chave === 'atrasada' && M.devida(a, c) ? U.selo(s) : ''}</span>${U.icone('seta')}</a></li>`;
+      return `<li><a href="#/dono/aluno/${a.id}">${U.avatar(a.nome)}<span class="li-txt"><b>${U.esc(a.nome)}</b><small>${U.esc(S.plano(a.planoId).nome)}, ${u ? `veio ${F.relativa(u)}` : 'ainda não veio'}</small>${s && s.chave === 'atrasada' && M.devida(a, c) ? U.selo(s) : ''}</span>${U.icone('seta')}</a></li>`;
     }).join('')}</ul>${l.length > A.ui.limite ? '<button class="botao secundario largo" data-acao="mais-alunos">Mostrar mais</button>' : ''}`;
   };
 
@@ -40,6 +41,7 @@
         <header class="ficha-topo">${U.avatar(a.nome)}<div><h1>${U.esc(a.nome)}</h1><p>${U.esc(a.objetivo)}. Aluno desde ${F.completa(a.desde)}${a.ativo ? '' : '. <b>Inativo</b>'}</p></div></header>
         <div class="acoes-linha">
           <button class="botao" data-acao="ver-como" data-id="${a.id}"${a.ativo ? '' : ' disabled'}>${U.icone('celular')}Ver tela do aluno</button>
+          ${!a.ativo ? '' : u !== F.hoje() ? `<button class="botao secundario" data-acao="presenca" data-id="${a.id}">${U.icone('certo')}Marcar presença</button>` : S.concluiuHoje(a.id) ? '' : `<button class="botao secundario" data-acao="presenca-desfazer" data-id="${a.id}">${U.icone('girar')}Desfazer presença</button>`}
           <button class="botao secundario" data-acao="editar-aluno" data-id="${a.id}">${U.icone('editar')}Editar</button>
           <button class="botao secundario" data-acao="alternar-aluno" data-id="${a.id}">${a.ativo ? 'Inativar' : 'Reativar'}</button>
         </div>
@@ -48,8 +50,8 @@
             ${c && (c.pagoEm || M.devida(a, c)) ? `<div class="linha-valor"><b class="valor">${F.dinheiro(c.valor)}</b>${U.selo(s)}</div>${!c.pagoEm ? A.botoesCobranca(a, c) : ''}` : ''}</section>
           <section class="cartao"><h2>Treinos</h2>${ts.length ? `<ul class="lista lista-links">${ts.map((t) => `<li><a href="#/dono/treinos/${a.id}/${t.id}"><span class="letra">${t.letra}</span><span class="li-txt"><b>${U.esc(t.nome)}</b><small>Enviado ${F.relativa(t.enviadoEm)}, vence ${F.curta(t.validade)}</small></span>${U.icone('seta')}</a></li>`).join('')}</ul>` : '<p>Este aluno ainda não tem treino.</p>'}
             <a class="botao secundario largo" href="#/dono/treinos/${a.id}/novo">${U.icone('mais')}Montar treino</a></section>
-          <section class="cartao"><h2>Frequência</h2><p>${u ? `Última visita ${F.relativa(u)}. Meta de ${a.meta} por semana.` : 'Ainda não treinou.'}</p>
-            ${A.telas.graficos.html({ tipo: 'colunas', titulo: 'Treinos por semana', coluna: 'Treinos', meta: a.meta, altura: 180, formato: (v) => F.numero(v), pontos: sem.map((x) => ({ rotulo: F.curta(x.inicio), dica: `${F.curta(x.inicio)} a ${F.curta(x.fim)}`, valor: x.total })) })}
+          <section class="cartao"><h2>Frequência</h2><p>${u ? `Última visita ${F.relativa(u)}. Meta de ${a.meta} por semana.` : 'Ainda não veio.'}</p>
+            ${A.telas.graficos.html({ tipo: 'colunas', titulo: 'Visitas por semana', coluna: 'Visitas', meta: a.meta, altura: 180, formato: (v) => F.numero(v), pontos: sem.map((x) => ({ rotulo: F.curta(x.inicio), dica: `${F.curta(x.inicio)} a ${F.curta(x.fim)}`, valor: x.total })) })}
             ${Q.sumido(a) ? `<a class="botao zap largo" target="_blank" rel="noopener" href="${U.esc(W.link(ac.whatsappTeste, W.saudade(ac.nome, a)))}">${U.icone('zap')}Chamar de volta no WhatsApp</a>` : ''}</section>
           <section class="cartao"><h2>Evolução de carga</h2>${ids.length ? `<p>${U.esc(D.exercicio(ids[0]).nome)}</p>${A.graficoCarga(a, ids[0])}` : U.vazio('Sem cargas ainda', 'Aparece depois do primeiro treino concluído.')}</section>
         </div>`;
@@ -81,6 +83,8 @@
     U.confirmar('Inativar quem está devendo?', `${U.esc(a.nome)} deve ${F.dinheiro(deve)}. A dívida continua em Cobranças até ser paga.`, 'Inativar', 'alternar-aluno-ok', `data-id="${U.esc(a.id)}"`);
   };
   A.acoes['alternar-aluno-ok'] = (el) => { U.fechar(); S.alternarAluno(el.dataset.id); U.toast(S.aluno(el.dataset.id).ativo ? 'Aluno reativado' : 'Aluno inativado. O histórico foi mantido.'); };
+  A.acoes.presenca = (el) => { S.marcarPresenca(el.dataset.id); U.toast('Presença marcada'); };
+  A.acoes['presenca-desfazer'] = (el) => { S.desfazerPresenca(el.dataset.id); U.toast('Presença desfeita', 'girar'); };
   A.acoes['ver-como'] = (el) => {
     A.ui.itemAberto = null; S.entrarComo(el.dataset.id);
     if (A.ladoAtivo()) U.toast(`O celular agora mostra ${F.primeiroNome(S.aluno(el.dataset.id).nome)}`, 'celular'); else A.ir('aluno/inicio');

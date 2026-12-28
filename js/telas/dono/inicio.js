@@ -18,7 +18,7 @@
           <a class="kpi" href="#/dono/alunos"><span>Alunos ativos</span><b>${ativos.length}</b><small>${novos ? `${F.plural(novos, 'novo', 'novos')} neste mês` : 'Nenhuma entrada neste mês'}</small></a>
           <a class="kpi" href="#/dono/cobrancas/pagas"><span>Receita de ${F.nomeMes(mes)}</span><b>${F.dinheiroCurto(rec)}</b><small>de ${F.dinheiroCurto(prev)} previstos</small></a>
           <a class="kpi" href="#/dono/cobrancas"><span>Em atraso</span><b>${F.dinheiroCurto(M.soma(atr))}</b><small>${F.plural(devendo, 'aluno', 'alunos')}</small></a>
-          <div class="kpi"><span>Treinaram hoje</span><b>${dias[13].total}</b><small>média de ${media} por dia na semana</small></div>
+          <a class="kpi" href="#/dono/alunos/hoje"><span>Vieram hoje</span><b>${dias[13].total}</b><small>média de ${media} por dia na semana</small></a>
         </div>
         <div class="grade-painel">
           <section class="cartao"><h2>Precisa da sua atenção</h2>${atencao ? `<ul class="lista lista-links">${atencao}</ul>` : U.vazio('Tudo em ordem', 'Nenhuma pendência agora.')}</section>

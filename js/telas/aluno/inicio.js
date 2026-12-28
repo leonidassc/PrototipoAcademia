@@ -25,13 +25,16 @@
         <div class="grade-inicio">
           ${treino}
           <section class="cartao">
-            <div class="cartao-topo"><h2>Sua semana</h2><span class="destaque-num">${vezes}<small> ${vezes === 1 ? 'treino' : 'treinos'}, meta de ${a.meta}</small></span></div>
-            <ol class="dias">${semana.map((d, i) => `<li class="${d.foi ? 'foi' : ''}${d.hoje ? ' hoje' : ''}"><i>${d.foi ? U.icone('certo') : ''}</i><span aria-hidden="true">${'STQQSSD'[i]}</span><span class="so-leitor">${F.data(d.data).toLocaleDateString('pt-BR', { weekday: 'long' })}: ${d.foi ? 'treinou' : 'sem treino'}</span></li>`).join('')}</ol>
+            <div class="cartao-topo"><h2>Sua semana</h2><span class="destaque-num">${vezes}<small> ${vezes === 1 ? 'visita' : 'visitas'}, meta de ${a.meta}</small></span></div>
+            <ol class="dias">${semana.map((d, i) => `<li class="${d.foi ? 'foi' : ''}${d.hoje ? ' hoje' : ''}"><i>${d.foi ? U.icone('certo') : ''}</i><span aria-hidden="true">${'STQQSSD'[i]}</span><span class="so-leitor">${F.data(d.data).toLocaleDateString('pt-BR', { weekday: 'long' })}: ${d.foi ? 'veio' : 'sem visita'}</span></li>`).join('')}</ol>
             <p class="linha-icone">${U.icone('chama')}${seq ? `${F.plural(seq, 'semana seguida', 'semanas seguidas')} batendo a meta` : 'Bata a meta desta semana e comece uma sequência'}</p>
+            ${!a.ativo ? '' : a.presencas.includes(F.hoje()) ? `<div class="cartao-topo"><p class="linha-icone">${U.icone('certo')}Presença marcada</p>${S.concluiuHoje(a.id) ? '' : '<button class="link" data-acao="cheguei-desfazer">Desfazer</button>'}</div>` : `<button class="botao secundario largo" data-acao="cheguei">${U.icone('certo')}Cheguei</button>`}
           </section>
           ${c ? `<a class="cartao atalho" href="#/aluno/mensalidade"><div><h2>Mensalidade</h2><p class="valor">${F.dinheiro(c.valor)}</p>${U.selo(M.situacao(c))}</div>${U.icone('seta')}</a>` : ''}
           ${aviso ? `<a class="cartao atalho" href="#/aluno/avisos"><div><h2>${U.esc(aviso.titulo)}</h2><p>${U.esc(aviso.texto)}</p></div>${U.icone('seta')}</a>` : ''}
         </div>`;
     },
   });
+  A.acoes.cheguei = () => { S.marcarPresenca(S.alunoLogado().id); U.toast('Presença marcada. Bom treino!'); };
+  A.acoes['cheguei-desfazer'] = () => { S.desfazerPresenca(S.alunoLogado().id); U.toast('Presença desfeita', 'girar'); };
 })(window.App);

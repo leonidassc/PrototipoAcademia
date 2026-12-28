@@ -13,8 +13,8 @@
       const total = sem.reduce((t, s) => t + s.total, 0);
       return `<h1>Evolução</h1><div class="grade-2">
         <section class="cartao">
-          <div class="cartao-topo"><h2>Frequência</h2><span class="destaque-num">${total}<small> treinos em 8 semanas</small></span></div>
-          ${G.html({ tipo: 'colunas', titulo: 'Treinos por semana', coluna: 'Treinos', meta: a.meta, altura: 190, formato: (v) => F.numero(v), pontos: sem.map((s) => ({ rotulo: F.curta(s.inicio), dica: `${F.curta(s.inicio)} a ${F.curta(s.fim)}`, valor: s.total })) })}
+          <div class="cartao-topo"><h2>Frequência</h2><span class="destaque-num">${total}<small> visitas em 8 semanas</small></span></div>
+          ${G.html({ tipo: 'colunas', titulo: 'Visitas por semana', coluna: 'Visitas', meta: a.meta, altura: 190, formato: (v) => F.numero(v), pontos: sem.map((s) => ({ rotulo: F.curta(s.inicio), dica: `${F.curta(s.inicio)} a ${F.curta(s.fim)}`, valor: s.total })) })}
         </section>
         <section class="cartao">
           <div class="cartao-topo"><h2>Cargas</h2>${ex ? `<span class="delta">${delta(a.cargas[ex], 'kg')}</span>` : ''}</div>

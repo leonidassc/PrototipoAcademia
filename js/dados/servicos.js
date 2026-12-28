@@ -98,6 +98,10 @@
     if (!a.presencas.includes(hoje)) a.presencas.push(hoje);
     atividade(e, 'treino', `${a.nome} concluiu o treino ${t.letra}`);
   });
+  // POST e DELETE /alunos/{id}/presencas/hoje
+  S.marcarPresenca = (alunoId) => repo.alterar((e) => { const a = achar(e.alunos, alunoId); if (a.ativo && !a.presencas.includes(F.hoje())) a.presencas.push(F.hoje()); });
+  S.concluiuHoje = (alunoId) => { const s = T.sessaoHoje(repo.estado(), alunoId); return !!(s && s.concluidaEm); };
+  S.desfazerPresenca = (alunoId) => { if (!S.concluiuHoje(alunoId)) repo.alterar((e) => { const a = achar(e.alunos, alunoId); a.presencas = a.presencas.filter((d) => d !== F.hoje()); }); };
   // POST /alunos/{id}/pesos
   S.registrarPeso = (alunoId, kg) => repo.alterar((e) => { const a = achar(e.alunos, alunoId); a.pesos = a.pesos.filter((p) => p[0] !== F.hoje()); a.pesos.push([F.hoje(), kg]); });
 
