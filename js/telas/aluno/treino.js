@@ -3,6 +3,9 @@
   const est = () => D.repositorio.estado();
   const kgTxt = (kg) => (kg > 0 ? `${F.numero(kg)} kg` : 'Peso do corpo');
 
+  /* Todos os treinos do aluno, só para consulta */
+  const meusTreinos = (lista, hojeId) => `<section class="cartao" style="margin-top:28px"><h2>Meus treinos</h2><ul class="lista lista-links">${lista.map((x) => `<li><a href="#/aluno/ver-treino/${encodeURIComponent(x.id)}"><span class="letra">${x.letra}</span><span class="li-txt"><b>${U.esc(x.nome)}</b><small>${F.plural(x.itens.length, 'exercício', 'exercícios')}</small></span>${x.id === hojeId ? '<span class="novo">Hoje</span>' : ''}${U.icone('seta')}</a></li>`).join('')}</ul></section>`;
+
   A.tela('aluno/treino', {
     titulo: 'Treino',
     html: (e) => {
@@ -38,12 +41,32 @@
         ${lista.length > 1 && !fim ? `<div class="chips" role="group" aria-label="Escolher treino">${lista.map((x) => `<button class="chip" data-acao="trocar-treino" data-id="${x.id}" aria-pressed="${x.id === t.id}">${x.letra}: ${U.esc(x.nome)}</button>`).join('')}</div>` : ''}
         ${vence <= 10 ? `<p class="faixa-aviso">${vence < 0 ? 'Este treino venceu. Peça uma atualização ao professor.' : `Este treino vence ${F.relativa(t.validade)}. O professor já pode preparar o próximo.`}</p>` : ''}
         <ol class="exercicios">${itens}</ol>
-        ${fim ? '<a class="botao grande secundario" href="#/aluno/evolucao">Ver minha evolução</a>' : `<button class="botao grande${p.completo ? '' : ' secundario'}" data-acao="concluir"${p.feitas ? '' : ' disabled'}>${p.completo ? 'Concluir treino' : 'Encerrar treino agora'}</button>`}`;
+        ${fim ? '<a class="botao grande secundario" href="#/aluno/evolucao">Ver minha evolução</a>' : `<button class="botao grande${p.completo ? '' : ' secundario'}" data-acao="concluir"${p.feitas ? '' : ' disabled'}>${p.completo ? 'Concluir treino' : 'Encerrar treino agora'}</button>`}
+        ${meusTreinos(lista, t.id)}`;
     },
     montar: () => {
       A.ui.ultimoItem = null;
       const a = S.alunoLogado();
       if (T.doAluno(est(), a.id).some((t) => !t.visto)) { const h = setTimeout(() => S.verTreinos(a.id), 2500); A.limpezas.push(() => clearTimeout(h)); }
+    },
+  });
+
+  A.tela('aluno/ver-treino', {
+    titulo: 'Meus treinos',
+    menu: 'aluno/treino',
+    html: (e, r) => {
+      const a = S.alunoLogado(), t = T.doAluno(e, a.id).find((x) => x.id === r.arg), hoje = T.doDia(e, a);
+      const voltar = `<a class="link" style="justify-self:start;color:var(--texto)" href="#/aluno/treino">${U.icone('voltar')}Voltar</a>`;
+      if (!t) return `${voltar}<div class="cartao">${U.vazio('Treino não encontrado', 'Ele pode ter sido removido pelo professor.')}</div>`;
+      return `
+        <header class="treino-capa"><img src="${A.fotoTreino(t.letra)}" alt=""><div>
+          ${voltar}
+          <h1><span class="letra">${t.letra}</span>${U.esc(t.nome)}</h1>
+          <p>${t.id === hoje.id ? '<span class="novo">Hoje</span> ' : ''}${F.plural(t.itens.length, 'exercício', 'exercícios')}, cerca de ${T.minutos(t)} min</p></div></header>
+        <section class="cartao">
+          <div class="cartao-topo"><h2>Exercícios</h2><small>Séries x repetições</small></div>
+          <ol class="lista">${t.itens.map((it) => `<li><span class="li-txt"><b>${U.esc(D.exercicio(it.exercicioId).nome)}</b></span><b class="num">${it.series} x ${U.esc(it.reps)}</b></li>`).join('')}</ol>
+        </section>`;
     },
   });
 
