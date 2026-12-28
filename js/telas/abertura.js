@@ -32,5 +32,8 @@
   };
   A.acoes['login-abrir'] = (el) => trocar(el.dataset.perfil);
   A.acoes['login-voltar'] = () => trocar(null);
-  A.acoes['form:login'] = () => { const p = A.ui.loginPerfil; A.ui.loginPerfil = null; A.ir(p === 'aluno' ? 'aluno/inicio' : 'dono/inicio'); };
+  A.acoes['form:login'] = () => { const p = A.ui.loginPerfil; A.ui.loginPerfil = null;
+    // O acesso de demonstração é sempre o do Rafael
+    if (p === 'aluno' && S.alunoLogado().id !== 'a1' && S.aluno('a1')) { A.ui.itemAberto = null; A.descanso.parar(); S.entrarComo('a1'); }
+    A.ir(p === 'aluno' ? 'aluno/inicio' : 'dono/inicio'); };
 })(window.App);
