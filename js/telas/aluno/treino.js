@@ -90,10 +90,11 @@
     S.marcarSerie(a.id, t.id, it.id, Number(el.dataset.n));
     const p = T.progresso(t, T.sessaoHoje(est(), a.id));
     if (!ligando) return A.descanso.parar();
-    if (p.completo) { A.descanso.parar(); return concluir(); }
+    if (p.completo) { A.descanso.parar(); return perguntar(); }
     if (it.descanso) A.descanso.iniciar(it.descanso);
   };
 
+  const perguntar = () => U.janela('Concluir treino?', '<p>Você fez todas as séries. Depois de concluir, não dá mais para alterar.</p><div class="acoes"><button class="botao secundario" data-acao="fechar-janela">Ainda não</button><button class="botao" data-acao="concluir-ok">Concluir</button></div>');
   const concluir = () => {
     const { a, t } = atual(), p = T.progresso(t, T.sessaoHoje(est(), a.id));
     A.descanso.parar();
