@@ -13,7 +13,7 @@
 
     const planos = [
       { id: 'p1', nome: 'Musculação', preco: 8990, descricao: 'Acesso livre à sala de musculação', beneficios: ['Todos os horários', 'Treino montado pelo professor'], ativo: true },
-      { id: 'p2', nome: 'Completo', preco: 11990, descricao: 'Musculação e todas as aulas', beneficios: ['Tudo do plano Musculação', 'Funcional e dança', 'Avaliação física a cada 3 meses'], ativo: true },
+      { id: 'p2', nome: 'Completo', preco: 11990, descricao: 'Musculação e funcional aos sábados', beneficios: ['Tudo do plano Musculação', 'Aula de funcional aos sábados', 'Revisão do treino a cada 60 dias'], ativo: true },
       { id: 'p3', nome: 'Manhã', preco: 6990, descricao: 'Das 6h às 11h, de segunda a sexta', beneficios: ['Musculação no período da manhã', 'Treino montado pelo professor'], ativo: true },
     ];
     const nomes = 'Ana,Bruno,Camila,Diego,Elisa,Fábio,Gabriela,Heitor,Isadora,João,Karina,Lucas,Marina,Natan,Olívia,Paulo,Renata,Sandro,Tainá,Vitor,Yasmin,André,Beatriz,Caio,Débora,Eduardo,Fernanda,Gustavo,Helena,Igor,Júlia,Leandro,Mirela,Otávio,Priscila,Rodrigo,Simone,Tiago,Valéria,Wesley'.split(',');
