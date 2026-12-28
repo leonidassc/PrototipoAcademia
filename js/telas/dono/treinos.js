@@ -3,13 +3,15 @@
   const est = () => D.repositorio.estado();
   const deModelo = (m, a) => m.itens.map((i) => { const ex = D.exercicio(i.exercicioId), h = a.cargas[ex.id]; return { id: S.novoId('i'), ...i, carga: h && h.length ? h[h.length - 1][1] : ex.carga ? Math.round(ex.carga * 0.5 / 2) * 2 : 0 }; });
 
-  /* O rascunho vive só na tela até ser enviado */
+  /* O rascunho vive só na tela até ser enviado. Cada treino alterado guarda o seu. */
+  const guardados = () => A.ui.rascunhos || (A.ui.rascunhos = {});
   const rascunho = (a, tid) => {
-    const r = A.ui.rascunho, chave = `${a.id}/${tid}`;
-    if (r && r.chave === chave) return r;
+    const chave = `${a.id}/${tid}`;
     const t = est().treinos.find((x) => x.id === tid && x.alunoId === a.id), l = T.doAluno(est(), a.id);
     if (!t && tid !== 'novo') return null;
-    return (A.ui.rascunho = { chave, alunoId: a.id, treinoId: t ? t.id : null, letra: t ? t.letra : T.proximaLetra(l), nome: t ? t.nome : '', itens: t ? t.itens.map((i) => ({ ...i })) : [], mudou: false });
+    const g = guardados()[chave];
+    if (g) { if (!t) g.letra = T.proximaLetra(l); return (A.ui.rascunho = g); }
+    return (A.ui.rascunho = { chave, alunoId: a.id, treinoId: t ? t.id : null, letra: t ? t.letra : T.proximaLetra(l), nome: t ? t.nome : '', itens: t ? t.itens.map((i) => ({ ...i })) : [] });
   };
 
   const editor = (a, r) => {
@@ -21,6 +23,7 @@
         <div class="ei-campos">${num(i, 'series', 'Séries', '', 2)}${num(i, 'reps', 'Reps', '', 8).replace('inputmode="numeric"', '')}${num(i, 'carga', 'Carga', 'kg', 5).replace('numeric', 'decimal')}${num(i, 'descanso', 'Descanso', 's')}</div></li>`; }).join('')}</ol>`
         : `<div class="modelos"><p>Comece por um modelo pronto ou adicione os exercícios um a um.</p>${D.modelos.map((m) => `<button class="modelo" data-acao="usar-modelo" data-id="${m.id}"><b>${m.nome}</b><small>${m.itens.length} exercícios</small></button>`).join('')}</div>`}
       <button class="botao secundario largo" data-acao="abrir-exercicios">${U.icone('mais')}Adicionar exercício</button>
+      <div class="linha-valor" id="rascunho-aviso"${guardados()[r.chave] ? '' : ' hidden'}><p>Alterações não enviadas</p><button class="link" data-acao="rascunho-descartar">Descartar</button></div>
       <div class="barra-enviar"><p class="erro" id="erro-treino" role="alert" hidden></p><div>${r.treinoId ? `<button class="redondo" data-acao="treino-excluir" aria-label="Excluir treino">${U.icone('lixo')}</button>` : ''}<button class="botao grande" data-acao="treino-enviar">${U.icone('enviar')}Enviar para ${U.esc(F.primeiroNome(a.nome))}</button></div></div>`;
   };
 
@@ -35,9 +38,13 @@
     },
   });
   const R = () => A.ui.rascunho;
-  const mexer = (fn) => { fn(R()); R().mudou = true; A.desenhar(); };
-  A.acoes['entrada:treino-nome'] = (el) => { R().nome = el.value; };
-  A.acoes['entrada:item-campo'] = (el) => { const i = R().itens.find((x) => x.id === el.dataset.id), k = el.dataset.k; i[k] = k === 'reps' ? el.value : el.value.trim() === '' ? NaN : Number(el.value.replace(',', '.')); };
+  const guardar = () => { guardados()[R().chave] = R(); const p = document.getElementById('rascunho-aviso'); if (p) p.hidden = false; };
+  const soltar = () => { delete guardados()[R().chave]; A.ui.rascunho = null; };
+  const mexer = (fn) => { fn(R()); guardar(); A.desenhar(); };
+  A.acoes['rascunho-descartar'] = () => U.confirmar('Descartar alterações?', 'O que você mudou e ainda não enviou será perdido.', 'Descartar', 'rascunho-descartar-ok');
+  A.acoes['rascunho-descartar-ok'] = () => { U.fechar(); soltar(); A.desenhar(); };
+  A.acoes['entrada:treino-nome'] = (el) => { R().nome = el.value; guardar(); };
+  A.acoes['entrada:item-campo'] = (el) => { const i = R().itens.find((x) => x.id === el.dataset.id), k = el.dataset.k; i[k] = k === 'reps' ? el.value : el.value.trim() === '' ? NaN : Number(el.value.replace(',', '.')); guardar(); };
   A.acoes['item-mover'] = (el) => mexer((r) => { const i = r.itens.findIndex((x) => x.id === el.dataset.id), [x] = r.itens.splice(i, 1); r.itens.splice(i + Number(el.dataset.d), 0, x); });
   A.acoes['item-tirar'] = (el) => mexer((r) => { r.itens = r.itens.filter((x) => x.id !== el.dataset.id); });
   A.acoes['usar-modelo'] = (el) => mexer((r) => { const m = D.modelos.find((x) => x.id === el.dataset.id); r.itens = deModelo(m, S.aluno(r.alunoId)); r.nome = r.nome || m.nome; });
@@ -63,10 +70,10 @@
     if (erro) return;
     r.itens.forEach((i) => { i.series = Math.round(i.series); i.descanso = Math.round(i.descanso); i.reps = String(i.reps).trim(); });
     const nome = F.primeiroNome(S.aluno(r.alunoId).nome), alvo = r.alunoId;
-    A.ui.rascunho = null;
+    soltar();
     const id = S.enviarTreino(r);
     A.ir(`dono/treinos/${alvo}/${id}`); U.toast(`Treino enviado para ${nome}`, 'enviar');
   };
   A.acoes['treino-excluir'] = () => U.confirmar('Excluir este treino?', 'Ele some do painel do aluno. O histórico de cargas continua.', 'Excluir treino', 'treino-excluir-ok');
-  A.acoes['treino-excluir-ok'] = () => { const r = R(); U.fechar(); A.ui.rascunho = null; location.hash = `#/dono/treinos/${r.alunoId}`; S.excluirTreino(r.treinoId); U.toast('Treino excluído'); };
+  A.acoes['treino-excluir-ok'] = () => { const r = R(); U.fechar(); soltar(); location.hash = `#/dono/treinos/${r.alunoId}`; S.excluirTreino(r.treinoId); U.toast('Treino excluído'); };
 })(window.App);

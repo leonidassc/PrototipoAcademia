@@ -20,5 +20,5 @@
   A.acoes['form:zap'] = (f) => { const n = f.fone.value.replace(/\D/g, ''); if (n && (n.length < 10 || n.length > 13)) return U.erro(f, 'Digite o DDD e o número, por exemplo com 11 dígitos.'); S.personalizar({ whatsappTeste: n }); U.toast(n ? 'Número salvo' : 'Número removido'); };
   A.acoes['copiar-config'] = async () => { const a = S.academia(), aspas = (t) => t.replace(/\\/g, '\\\\').replace(/'/g, "\\'"); U.toast(await U.copiar(`nome: '${aspas(a.nome)}',\ncor: '${a.cor}',`) ? 'Copiado' : 'Não foi possível copiar', 'copiar'); };
   A.acoes.restaurar = () => U.confirmar('Restaurar demonstração?', 'Tudo o que foi alterado em alunos, treinos, cobranças, planos e avisos será desfeito.', 'Restaurar', 'restaurar-ok');
-  A.acoes['restaurar-ok'] = () => { U.fechar(); A.ui.rascunho = null; A.ui.itemAberto = null; A.dados.repositorio.restaurar(); U.toast('Demonstração restaurada', 'girar'); };
+  A.acoes['restaurar-ok'] = () => { U.fechar(); A.ui.rascunho = null; A.ui.rascunhos = {}; A.ui.itemAberto = null; A.dados.repositorio.restaurar(); U.toast('Demonstração restaurada', 'girar'); };
 })(window.App);
