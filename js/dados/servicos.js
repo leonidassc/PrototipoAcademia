@@ -87,17 +87,31 @@
   // POST /alunos/{id}/pesos
   S.registrarPeso = (alunoId, kg) => repo.alterar((e) => { const a = achar(e.alunos, alunoId); a.pesos = a.pesos.filter((p) => p[0] !== F.hoje()); a.pesos.push([F.hoje(), kg]); });
 
+  const ultimoVencimento = (e, a) => e.cobrancas.filter((x) => x.alunoId === a.id).map((x) => x.vencimento).sort().pop() || F.hoje();
+  const novaCobranca = (e, a, vencimento) => {
+    const n = { id: id('c'), alunoId: a.id, valor: achar(e.planos, a.planoId).preco, vencimento, pagoEm: null, forma: null, contatoEm: null };
+    e.cobrancas.push(n);
+    return n.id;
+  };
   // POST /cobrancas/{id}/pagamento  (no sistema real, confirmado pelo banco)
-  S.pagar = (cobrancaId, forma) => repo.alterar((e) => {
+  S.pagar = (cobrancaId, forma, manual) => repo.alterar((e) => {
     const c = achar(e.cobrancas, cobrancaId);
     if (!c || c.pagoEm) return;
-    c.pagoEm = F.hoje(); c.forma = forma;
+    c.pagoEm = F.hoje(); c.forma = forma; c.manual = !!manual;
     const a = achar(e.alunos, c.alunoId);
     if (!e.cobrancas.some((x) => x.alunoId === a.id && !x.pagoEm)) {
-      let v = F.somarMeses(c.vencimento, 1, a.diaVencimento);
-      e.cobrancas.push({ id: id('c'), alunoId: a.id, valor: achar(e.planos, a.planoId).preco, vencimento: v, pagoEm: null, forma: null, contatoEm: null });
+      // Conta do vencimento mais recente: pagar fora de ordem não repete mês
+      c.gerou = novaCobranca(e, a, F.somarMeses(ultimoVencimento(e, a), 1, a.diaVencimento));
     }
     atividade(e, 'pagamento', forma === 'Pix' ? `${a.nome} pagou a mensalidade por Pix` : `Mensalidade de ${a.nome} recebida (${forma})`);
+  });
+  // DELETE /cobrancas/{id}/pagamento  (só o que a academia registrou à mão)
+  S.desfazerPagamento = (cobrancaId) => repo.alterar((e) => {
+    const c = achar(e.cobrancas, cobrancaId);
+    if (!c || !c.pagoEm || !c.manual) return;
+    e.cobrancas = e.cobrancas.filter((x) => x.id !== c.gerou || x.pagoEm);
+    c.pagoEm = null; c.forma = null; delete c.manual; delete c.gerou;
+    atividade(e, 'pagamento', `Pagamento de ${achar(e.alunos, c.alunoId).nome} foi desfeito`);
   });
   S.registrarContato = (cobrancaId) => repo.alterar((e) => { achar(e.cobrancas, cobrancaId).contatoEm = F.hoje(); });
 
