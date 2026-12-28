@@ -15,7 +15,7 @@
     if (!l.length) return U.vazio('Ninguém por aqui', A.ui.busca ? 'Confira o nome digitado ou limpe a busca.' : 'Nenhum aluno neste filtro.');
     return `<p class="contagem">${F.plural(l.length, 'aluno', 'alunos')}</p><ul class="lista lista-links">${l.slice(0, A.ui.limite).map((a) => {
       const c = M.atual(e, a.id), s = c && M.situacao(c), u = Q.ultima(a);
-      return `<li><a href="#/dono/aluno/${a.id}">${U.avatar(a.nome)}<span class="li-txt"><b>${U.esc(a.nome)}</b><small>${U.esc(S.plano(a.planoId).nome)}, ${u ? `veio ${F.relativa(u)}` : 'ainda não treinou'}</small>${s && s.chave === 'atrasada' ? U.selo(s) : ''}</span>${U.icone('seta')}</a></li>`;
+      return `<li><a href="#/dono/aluno/${a.id}">${U.avatar(a.nome)}<span class="li-txt"><b>${U.esc(a.nome)}</b><small>${U.esc(S.plano(a.planoId).nome)}, ${u ? `veio ${F.relativa(u)}` : 'ainda não treinou'}</small>${s && s.chave === 'atrasada' && M.devida(a, c) ? U.selo(s) : ''}</span>${U.icone('seta')}</a></li>`;
     }).join('')}</ul>${l.length > A.ui.limite ? '<button class="botao secundario largo" data-acao="mais-alunos">Mostrar mais</button>' : ''}`;
   };
 
@@ -45,7 +45,7 @@
         </div>
         <div class="grade-2">
           <section class="cartao"><h2>Mensalidade</h2><p>${U.esc(p.nome)}, ${F.dinheiro(p.preco)} por mês. Vence todo dia ${a.diaVencimento}.</p>
-            ${c ? `<div class="linha-valor"><b class="valor">${F.dinheiro(c.valor)}</b>${U.selo(s)}</div>${!c.pagoEm && a.ativo ? A.botoesCobranca(a, c) : ''}` : ''}</section>
+            ${c && (c.pagoEm || M.devida(a, c)) ? `<div class="linha-valor"><b class="valor">${F.dinheiro(c.valor)}</b>${U.selo(s)}</div>${!c.pagoEm ? A.botoesCobranca(a, c) : ''}` : ''}</section>
           <section class="cartao"><h2>Treinos</h2>${ts.length ? `<ul class="lista lista-links">${ts.map((t) => `<li><a href="#/dono/treinos/${a.id}/${t.id}"><span class="letra">${t.letra}</span><span class="li-txt"><b>${U.esc(t.nome)}</b><small>Enviado ${F.relativa(t.enviadoEm)}, vence ${F.curta(t.validade)}</small></span>${U.icone('seta')}</a></li>`).join('')}</ul>` : '<p>Este aluno ainda não tem treino.</p>'}
             <a class="botao secundario largo" href="#/dono/treinos/${a.id}/novo">${U.icone('mais')}Montar treino</a></section>
           <section class="cartao"><h2>Frequência</h2><p>${u ? `Última visita ${F.relativa(u)}. Meta de ${a.meta} por semana.` : 'Ainda não treinou.'}</p>
@@ -75,7 +75,12 @@
     U.fechar();
     if (id) { S.editarAluno(id, d); U.toast('Alterações salvas'); } else { const n = S.criarAluno(d); U.toast('Aluno cadastrado'); A.ir('dono/aluno/' + n); }
   };
-  A.acoes['alternar-aluno'] = (el) => { S.alternarAluno(el.dataset.id); U.toast(S.aluno(el.dataset.id).ativo ? 'Aluno reativado' : 'Aluno inativado. O histórico foi mantido.'); };
+  A.acoes['alternar-aluno'] = (el) => {
+    const a = S.aluno(el.dataset.id), deve = M.soma(M.atrasadas(est()).filter((x) => x.aluno.id === a.id));
+    if (!a.ativo || !deve) return A.acoes['alternar-aluno-ok'](el);
+    U.confirmar('Inativar quem está devendo?', `${U.esc(a.nome)} deve ${F.dinheiro(deve)}. A dívida continua em Cobranças até ser paga.`, 'Inativar', 'alternar-aluno-ok', `data-id="${U.esc(a.id)}"`);
+  };
+  A.acoes['alternar-aluno-ok'] = (el) => { U.fechar(); S.alternarAluno(el.dataset.id); U.toast(S.aluno(el.dataset.id).ativo ? 'Aluno reativado' : 'Aluno inativado. O histórico foi mantido.'); };
   A.acoes['ver-como'] = (el) => {
     A.ui.itemAberto = null; S.entrarComo(el.dataset.id);
     if (A.ladoAtivo()) U.toast(`O celular agora mostra ${F.primeiroNome(S.aluno(el.dataset.id).nome)}`, 'celular'); else A.ir('aluno/inicio');

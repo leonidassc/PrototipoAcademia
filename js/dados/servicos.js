@@ -35,7 +35,21 @@
     });
   });
   // PATCH /alunos/{id}/situacao
-  S.alternarAluno = (i) => repo.alterar((e) => { const a = achar(e.alunos, i); a.ativo = !a.ativo; });
+  S.alternarAluno = (i) => repo.alterar((e) => {
+    const a = achar(e.alunos, i), hoje = F.hoje();
+    a.ativo = !a.ativo;
+    if (!a.ativo) { a.inativoEm = hoje; return; }
+    // Voltou: nada vence no período em que esteve fora
+    const saiu = a.inativoEm || hoje, abertas = e.cobrancas.filter((c) => c.alunoId === i && !c.pagoEm);
+    delete a.inativoEm;
+    let v = F.somarMeses(hoje, 0, a.diaVencimento);
+    if (v < hoje) v = F.somarMeses(hoje, 1, a.diaVencimento);
+    abertas.filter((c) => c.vencimento >= saiu && c.vencimento < hoje).forEach((c) => { c.vencimento = v; });
+    if (!abertas.length || (saiu < hoje && !abertas.some((c) => c.vencimento >= hoje))) {
+      const u = ultimoVencimento(e, a);
+      novaCobranca(e, a, v > u ? v : F.somarMeses(u, 1, a.diaVencimento));
+    }
+  });
 
   // POST /alunos/{id}/treinos  e  PUT /treinos/{id}
   S.enviarTreino = (r) => repo.alterar((e) => {
@@ -99,7 +113,7 @@
     if (!c || c.pagoEm) return;
     c.pagoEm = F.hoje(); c.forma = forma; c.manual = !!manual;
     const a = achar(e.alunos, c.alunoId);
-    if (!e.cobrancas.some((x) => x.alunoId === a.id && !x.pagoEm)) {
+    if (a.ativo && !e.cobrancas.some((x) => x.alunoId === a.id && !x.pagoEm)) {
       // Conta do vencimento mais recente: pagar fora de ordem não repete mês
       c.gerou = novaCobranca(e, a, F.somarMeses(ultimoVencimento(e, a), 1, a.diaVencimento));
     }

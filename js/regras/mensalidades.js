@@ -13,11 +13,12 @@
   /** Cobrança que importa agora: a mais antiga em aberto ou, se não houver, a última paga. */
   M.atual = (e, id) => { const l = M.doAluno(e, id); const ab = l.filter((c) => !c.pagoEm); return ab[ab.length - 1] || l[0] || null; };
 
-  const ativos = (e) => new Map(e.alunos.filter((a) => a.ativo).map((a) => [a.id, a]));
-  /** Cobranças em aberto de alunos ativos, já com o aluno junto. */
+  /** Quem saiu continua devendo só o que venceu antes da saída. */
+  M.devida = (a, c) => a.ativo || (!!a.inativoEm && c.vencimento < a.inativoEm);
+  /** Cobranças em aberto que ainda valem, já com o aluno junto. */
   M.emAberto = (e) => {
-    const m = ativos(e);
-    return e.cobrancas.filter((c) => !c.pagoEm && m.has(c.alunoId))
+    const m = new Map(e.alunos.map((a) => [a.id, a]));
+    return e.cobrancas.filter((c) => !c.pagoEm && m.has(c.alunoId) && M.devida(m.get(c.alunoId), c))
       .map((c) => ({ cobranca: c, aluno: m.get(c.alunoId), situacao: M.situacao(c) }))
       .sort((a, b) => (a.cobranca.vencimento < b.cobranca.vencimento ? -1 : 1));
   };
