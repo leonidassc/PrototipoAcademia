@@ -1,6 +1,6 @@
 /* Liga tudo: rotas, menu, eventos e modo lado a lado. */
 (function (A) {
-  const U = A.telas.ui, S = A.dados.servicos, repo = A.dados.repositorio, { formatos: F, cores: C, mensalidades: M } = A.regras;
+  const U = A.telas.ui, S = A.dados.servicos, repo = A.dados.repositorio, { cores: C, mensalidades: M } = A.regras;
   const $ = (i) => document.getElementById(i);
   const NO_CELULAR = new URLSearchParams(location.search).has('celular'); // estamos dentro da moldura
   A.limpezas = [];
@@ -104,6 +104,4 @@
   repo.iniciar();
   repo.conectar(janelaPar, NO_CELULAR);
   desenhar(true);
-  const idade = F.diferencaDias(F.hoje(), repo.estado().criadoEm);
-  if (idade > 0 && !NO_CELULAR) setTimeout(() => U.toast(`Dados de ${F.plural(idade, 'dia', 'dias')} atrás. Restaure em Personalizar.`, 'girar'), 900);
 })(window.App);
